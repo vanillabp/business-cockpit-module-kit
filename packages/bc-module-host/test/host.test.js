@@ -55,6 +55,18 @@ describe('the registry', () => {
     assert.equal(host.registry.get('taxi-ride').id, 'taxi-ride');
   });
 
+  it('EXT-053 warns about two modules with the same prefix and names both modules and the prefix', async () => {
+    const { host, warnings } = testHost({
+      loadModules: () => [{ id: 'taxi-ride', uri: '/wm/taxi-ride' }, { id: 'loan-approval', uri: '/wm/loan-approval' }],
+      loadModule: (id) => ({ id, uri: `/wm/${id}` }),
+    });
+    await host.registry.load();
+    assert.deepEqual(warnings, []);
+    await host.registry.ensure('TaxiRide');
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /The modules taxi-ride and TaxiRide have the same prefix taxi-ride/);
+  });
+
   it('loads nothing for a module without a web path', async () => {
     const { host, fetched } = testHost({ modules: [{ id: 'taxi-ride', uri: '' }] });
     assert.equal(await host.loadEntry('taxi-ride', 'UserTaskList'), undefined);

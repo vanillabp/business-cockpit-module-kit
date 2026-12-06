@@ -130,7 +130,21 @@ export function createModuleHost(options = {}) {
   const knownEntries = { ...EXPORT_NAMES, ...extraEntries };
 
   /** @type {Map<string, { id: string, uri?: string, version?: string }>} */
-  const modules = new Map((options.modules ?? []).map((module) => [module.id, module]));
+  const modules = new Map();
+  /**
+   * Adds a module to the registry. Two modules with the same prefix may give their web components
+   * the same names, so the host warns about them once, like a cockpit does (`EXT-053`).
+   */
+  const addModule = (module) => {
+    const prefix = elementPrefix(module.id);
+    for (const other of modules.values()) {
+      if (other.id !== module.id && elementPrefix(other.id) === prefix) {
+        logger.warn(`The modules ${other.id} and ${module.id} have the same prefix ${prefix}, so the names of their web components may clash. Give one of them another module id.`);
+      }
+    }
+    modules.set(module.id, module);
+  };
+  for (const module of options.modules ?? []) addModule(module);
   let registryLoaded = options.modules ? Promise.resolve() : undefined;
 
   const manifestUrlOf = (moduleId) => new URL(`/wm/${encodeURIComponent(moduleId)}/${MANIFEST_FILE_NAME}`, baseUrl).href;
@@ -139,7 +153,7 @@ export function createModuleHost(options = {}) {
     /** Reads the modules once, like `GET /gui/api/v1/workflow-module`. */
     load() {
       registryLoaded ??= Promise.resolve(loadModules?.() ?? []).then((list) => {
-        for (const module of list) modules.set(module.id, module);
+        for (const module of list) addModule(module);
       });
       return registryLoaded;
     },
@@ -150,7 +164,7 @@ export function createModuleHost(options = {}) {
       await registry.load();
       if (!modules.has(moduleId) && loadModule) {
         const module = await loadModule(moduleId);
-        if (module) modules.set(module.id, module);
+        if (module) addModule(module);
       }
       return modules.get(moduleId);
     },

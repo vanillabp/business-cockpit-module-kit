@@ -7,3 +7,7 @@ production.
 
 How to use it is in the
 [README of the repository](https://github.com/vanillabp/business-cockpit-module-kit#readme).
+
+Like a cockpit, the host writes a warning to the console when two modules of its registry have the
+same element prefix, for example `taxi-ride` and `TaxiRide`. The warning names both modules and the
+prefix.
