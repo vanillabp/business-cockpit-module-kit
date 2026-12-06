@@ -3,7 +3,8 @@ name: Publish
 # Started by hand. Both kinds stage the packages on npmjs.com, a maintainer approves them.
 # 'snapshot' stages '<version>-snapshot.<run number>' under the
 # dist-tag 'next', so 'npm install @vanillabp/bc-module-kit' keeps getting the last
-# release. 'release' stages '<version>' under 'latest' and tags the commit.
+# release. 'release' stages '<version>' under 'latest' and tags the commit with '<version>',
+# without a 'v', as in the other VanillaBP repositories; the GitHub release is named 'v<version>'.
 # '<version>' is the version in the package.json files without '-SNAPSHOT'.
 #
 # No token: npm trusts this workflow through OpenID Connect (trusted publishing). Each
@@ -71,5 +72,5 @@ jobs:
       - name: Tag the release
         if: inputs.kind == 'release'
         run: |
-          git tag "v${{ steps.version.outputs.version }}"
-          git push origin "v${{ steps.version.outputs.version }}"
+          git tag "${{ steps.version.outputs.version }}"
+          git push origin "${{ steps.version.outputs.version }}"
