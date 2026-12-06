@@ -13,8 +13,9 @@ two npm packages:
 | `@vanillabp/bc-module-kit`  | The module's side of the contract: `bc-manifest.json`, `bc-check-entries`, the event protocol, `defineBcElement`, the names of the entries and the names of the web components. Plain JavaScript, no dependencies. |
 | `@vanillabp/bc-module-host` | A minimal host which loads the parts of a module the way a cockpit does. For the tests of a module, not for production. |
 
-The contract is described in the skill `business-cockpit-creator` of the `business-cockpit`
-repository, in `references/module-loading.md` and `references/types.md`. A module which passes its
+The contract is described in the skill
+[`business-cockpit-creator`](https://github.com/vanillabp/skills/tree/main/skills/business-cockpit-creator)
+of the `vanillabp/skills` repository, in `references/module-loading.md` and `references/types.md`. A module which passes its
 tests against this kit loads in every cockpit generated with that skill.
 
 **Contents:**
@@ -549,8 +550,9 @@ public only when a maintainer approves them with two-factor authentication.
   blueprints and a generated cockpit try the kit out. A project which wants a snapshot names the
   exact version; `npm install @vanillabp/bc-module-kit` without a version keeps getting the last
   release.
-- `release` stages `<version>` under `latest` and tags the commit as `v<version>`. Afterwards raise
-  the version in both `package.json` files to the next `-SNAPSHOT`.
+- `release` stages `<version>` under `latest` and tags the commit as `<version>`, without a `v`, for
+  example `1.0.0`. The GitHub release which a maintainer writes for it is named `v<version>`.
+  Afterwards raise the version in both `package.json` files to the next `-SNAPSHOT`.
 
 `<version>` is the version in the `package.json` files without `-SNAPSHOT`. The workflow runs the
 tests first and stages nothing from a red commit.
