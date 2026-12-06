@@ -442,6 +442,11 @@ The host then loads nothing for the name. It writes a message that names the mod
 the prefix to the console, and throws a `BcHostError` with the code `WRONG_ELEMENT_NAME`. The check
 does not look for the build id, so a name without it passes.
 
+Two module ids can give the same prefix, for example `taxi-ride` and `TaxiRide`. Their web
+components may then get the same names. When a second module with the same prefix comes into the
+registry, the host writes a warning to the console. It names both modules and the prefix. The host
+still loads both modules.
+
 ### A new build of a module
 
 The host notices a new build of a module the way a cockpit does, so a module can test it:
