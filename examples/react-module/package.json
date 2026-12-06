@@ -12,7 +12,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "@vanillabp/bc-module-kit": "1.0.0-SNAPSHOT",
+    "@vanillabp/bc-module-kit": "1.0.1-SNAPSHOT",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

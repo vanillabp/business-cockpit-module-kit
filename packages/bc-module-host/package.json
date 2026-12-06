@@ -1,6 +1,6 @@
 {
   "name": "@vanillabp/bc-module-host",
-  "version": "1.0.0-SNAPSHOT",
+  "version": "1.0.1-SNAPSHOT",
   "description": "A minimal host which loads the parts of VanillaBP workflow modules the way a Business Cockpit does. For tests of a module, not for production.",
   "license": "Apache-2.0",
   "author": "Phactum Softwareentwicklung GmbH (https://www.phactum.at/)",
@@ -26,7 +26,7 @@
   "types": "./src/index.d.ts",
   "files": ["src", "NOTICE"],
   "dependencies": {
-    "@vanillabp/bc-module-kit": "1.0.0-SNAPSHOT"
+    "@vanillabp/bc-module-kit": "1.0.1-SNAPSHOT"
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\""
