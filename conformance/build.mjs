@@ -11,8 +11,15 @@ const kit = JSON.parse(readFileSync(join(root, 'packages', 'bc-module-kit', 'pac
 const { devDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
 rmSync(out, { recursive: true, force: true });
-for (const id of ['react-module', 'vue-module', 'angular-module']) {
-  const dist = join(root, 'examples', id, 'dist');
+// The Angular example is built twice, the second time as the module second-angular-module.
+const MODULES = {
+  'react-module': join('react-module', 'dist'),
+  'vue-module': join('vue-module', 'dist'),
+  'angular-module': join('angular-module', 'dist'),
+  'second-angular-module': join('angular-module', 'dist-second'),
+};
+for (const [id, folder] of Object.entries(MODULES)) {
+  const dist = join(root, 'examples', folder);
   if (!existsSync(join(dist, 'bc-manifest.json'))) throw new Error(`${dist} has no bc-manifest.json; run npm run build:examples first`);
   cpSync(dist, join(out, 'wm', id), { recursive: true, filter: (file) => !file.endsWith('meta.json') });
 }

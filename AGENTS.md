@@ -43,7 +43,12 @@ of them has a bug. Fix both in the same week, and say in the pull request which 
   when you change one of these rules.
 - `examples/` holds three example modules: React, Vue and Angular. They are private and never
   published as npm packages. They build the names of their web components with
-  `createElementNames` and the build id, the way the skill asks a module to. Built, they are part of `dist/conformance`, the test a generated cockpit runs.
+  `createElementNames` and the build id, the way the skill asks a module to. The Angular example is
+  built a second time as `second-angular-module`, so two copies of Angular can run in one page.
+  Built, they are part of `dist/conformance`, the test a generated cockpit runs.
+- `test/angular-cockpit` is a small cockpit written in Angular, built once with `zone.js` and once
+  without. It is private, only for the browser tests, and takes the same query as the cockpit made
+  of the reference host in `test/browser/cockpit-page.js`.
 - `conformance/` holds that test. It runs against any cockpit, so it only uses what the minimum
   promises.
 
@@ -51,7 +56,8 @@ of them has a bug. Fix both in the same week, and say in the pull request which 
 
 Unit tests use the test runner of Node.js 24. The browser tests use Playwright with Chromium. They
 load all three example modules side by side through the host, with and without areas, deploy a new
-build of a small module while the page is open, and run the conformance test against the host. The
+build of a small module while the page is open, show two Angular modules side by side in the
+cockpit written in Angular, and run the conformance test against the host and against that cockpit. The
 test server sends an ETag with every file and answers 304 when the request names it. `npm test` runs all of them. A test that proves
 an item of the checklist in the skill names its id in the title, for example
 `EXT-030 fetches every file of a module at most once`.

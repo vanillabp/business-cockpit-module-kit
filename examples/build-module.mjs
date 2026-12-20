@@ -4,7 +4,7 @@
 // bc-check-entries on the result, with the module's own data entries.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { createManifest } from '@vanillabp/bc-module-kit';
 import { checkEntries } from '@vanillabp/bc-module-kit/check';
@@ -55,13 +55,14 @@ export async function buildModule(moduleDir, entries, dataEntries = []) {
  *
  * @param {string} moduleDir the folder of the example module
  * @param {Record<string, string>} entries entry name -> source file, relative to the module
- * @param {string} metafilePath the metafile of the build
+ * @param {string} metafilePath the metafile of the build, in the folder of the build
  * @param {string[]} dataEntries data entries of the module beyond the four of the kit
  * @param {string} outputBase the folder the metafile names its outputs relative to
  * @param {Date} buildTime the time of the build, the same as in the build id of src/bc-build.js
  */
 export function writeManifestAndCheck(moduleDir, entries, metafilePath, dataEntries, outputBase, buildTime) {
-  const outdir = resolve(moduleDir, 'dist');
+  // The manifest goes next to the metafile, into the folder of the build.
+  const outdir = dirname(metafilePath);
   const { outputs } = JSON.parse(readFileSync(metafilePath, 'utf8'));
   // The manifest: entry name -> file, from the build's own list of outputs.
   const files = {};

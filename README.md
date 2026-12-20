@@ -380,6 +380,32 @@ a chunk the visual entries share. With `statsJson` it also writes its list of ou
 of each entry from that list, writes `bc-manifest.json` and runs `bc-check-entries`. The data
 entries are plain JavaScript, so `bc-check-entries` finds no Angular in them.
 
+### Two Angular modules and an Angular cockpit
+
+The Angular example is built a second time, as the module `second-angular-module`, into
+`dist-second`. The configuration `second` in `angular.json` replaces `src/bc-build.js` with
+`src/bc-build-second.js`, which holds the other module id. So the names of its web components
+start with `second-angular-module-`, and the second build brings its own copy of Angular.
+
+The browser tests show both modules side by side in a small cockpit written in Angular,
+[`test/angular-cockpit`](./test/angular-cockpit). It is built twice: once with `zone.js`, as many
+Angular applications still run, and once without. Measured with Angular 22.2 and `zone.js` 0.16:
+
+- `zone.js` of the cockpit replaces `Promise`, the timers and `addEventListener` of the whole page.
+  The zoneless modules still work, and the cockpit still draws again when a module calls an action
+  such as `cockpit.showNotification`. `zone.js` runs the callbacks of a web component in the zone
+  which was current when the web component was defined. A module defines its web components when
+  the browser evaluates its entry, outside the zone of the cockpit. So typing into a module does
+  not make the cockpit check its view, even when the cockpit draws the module from its zone.
+- Two copies of Angular, each with its own platform and application, run in one page without a
+  conflict, without an error and without a warning. One module can leave the page while the other
+  keeps working.
+- The styles of each module stay in its shadow roots. The page itself holds only the style of the
+  cockpit, and that style does not reach into a module.
+
+A module still must not load `zone.js` itself. It changes global objects of the page, see
+`references/module-loading.md` in the skill.
+
 ## The host
 
 ```bash
@@ -482,39 +508,47 @@ build id, see [The names of the web components](#the-names-of-the-web-components
 
 ## Testing a generated cockpit
 
-The skill checks a generated cockpit with the three example modules of this repository: a module
-built against the kit loads in your cockpit. `npm run build:examples` and then
+The skill checks a generated cockpit with the example modules of this repository: a module built
+against the kit loads in your cockpit. `npm run build:examples` and then
 `npm run build:conformance` write a folder `dist/conformance`, which works on its own:
 
-| File                                                       | What it is |
-|------------------------------------------------------------|------------|
-| `wm/react-module/`, `wm/vue-module/`, `wm/angular-module/` | the built example modules, each with its `bc-manifest.json` |
-| `serve.mjs`                                                | a small web server for `wm/`; it prints the address of each module |
-| `cockpit.test.js`                                          | the browser test, with Playwright and the test runner of Node.js |
-| `package.json`                                             | its one dependency, `playwright` |
+| File                                                                                   | What it is |
+|----------------------------------------------------------------------------------------|------------|
+| `wm/react-module/`, `wm/vue-module/`, `wm/angular-module/`, `wm/second-angular-module/` | the built example modules, each with its `bc-manifest.json`; the last is the second build of the Angular example |
+| `serve.mjs`                                                                            | a small web server for `wm/`; it prints the address of each module |
+| `cockpit.test.js`                                                                      | the browser test, with Playwright and the test runner of Node.js |
+| `package.json`                                                                         | its one dependency, `playwright` |
 
 To run it against your cockpit:
 
 1. `npm install` and `npx playwright install chromium` in the folder, then `node serve.mjs`.
-1. Register `react-module`, `vue-module` and `angular-module` in your cockpit with the addresses
-   `serve.mjs` printed.
+1. Register `react-module`, `vue-module`, `angular-module` and `second-angular-module` in your
+   cockpit with the addresses `serve.mjs` printed.
 1. Create a user task of each module with `bpmnProcessId` `TaxiRide` and `taskDefinition`
    `confirmRide`.
-1. Run the test with the address of your cockpit and the pages of the three user tasks:
+1. Run the test with the address of your cockpit and the pages of the four user tasks:
 
    ```bash
    BC_COCKPIT_URL=http://localhost:8080 \
-   BC_USER_TASK_PAGES="react-module=/tasks/4711 vue-module=/tasks/4712 angular-module=/tasks/4713" \
+   BC_USER_TASK_PAGES="react-module=/tasks/4711 vue-module=/tasks/4712 angular-module=/tasks/4713 second-angular-module=/tasks/4714" \
    node --test cockpit.test.js
    ```
 
 The test opens each page and works with the form: it finds it in an open shadow root, fills in the
 comment, claims the task and opens a dialog. It passes for a cockpit with areas and for one
-without. If your cockpit needs a login, save a logged-in session with Playwright and name the file
+without.
+
+Then it runs two copies of Angular in one page. It opens the page of `angular-module`, moves to the
+page of `second-angular-module` with `history.pushState` and a `popstate` event, and goes back. It
+checks that the page was not loaded again, that both forms work, and that the styles of the modules
+reach no style sheet of the page. Your cockpit has to follow `pushState` and `popstate` the way the
+routers of Angular, React and Vue do. Without a page of `second-angular-module`, the test skips this
+part and says so. If your cockpit needs a login, save a logged-in session with Playwright and name the file
 in `BC_STORAGE_STATE`.
 
 `npm test` runs this test against a small cockpit made of the reference host, once with areas and
-once without, so a failure points at the cockpit and not at the test.
+once without, and against the cockpit written in Angular, with `zone.js` and without. So a failure
+points at the cockpit and not at the test.
 
 ## Building and testing this repository
 
@@ -531,15 +565,19 @@ runs the browser tests. The browser tests load one example module, written in Re
 Angular, side by side through the host, in Chromium: with areas, without areas, and with and without
 the entry `Header`. They also deploy a new build of a small module while the page is open and check
 that the next part comes from it, and that a 304 changes nothing. A small module whose data entry
-names a web component with the prefix of another module checks that the host refuses it. Then they run the conformance test against the reference host. To use a Chromium of
-your own, set `BC_CHROMIUM_PATH`.
+names a web component with the prefix of another module checks that the host refuses it. Two
+Angular modules run side by side in a cockpit written in Angular, see
+[Two Angular modules and an Angular cockpit](#two-angular-modules-and-an-angular-cockpit). Then
+they run the conformance test against the reference host and against the cockpit written in
+Angular. To use a Chromium of your own, set `BC_CHROMIUM_PATH`.
 
-| Script                      | What it does |
-|-----------------------------|--------------|
-| `npm run test:unit`         | the unit tests of both packages |
-| `npm run build:examples`    | builds `examples/react-module`, `examples/vue-module` and `examples/angular-module` into their `dist` folders and runs `bc-check-entries` on them |
-| `npm run build:conformance` | writes `dist/conformance` from the built examples |
-| `npm run test:browser`      | builds the examples and the conformance folder and runs the browser tests |
+| Script                          | What it does |
+|---------------------------------|--------------|
+| `npm run test:unit`             | the unit tests of both packages |
+| `npm run build:examples`        | builds `examples/react-module`, `examples/vue-module` and `examples/angular-module` into their `dist` folders, the Angular example a second time into `dist-second`, and runs `bc-check-entries` on them |
+| `npm run build:angular-cockpit` | builds `test/angular-cockpit` into `dist/zone` and `dist/zoneless` |
+| `npm run build:conformance`     | writes `dist/conformance` from the built examples |
+| `npm run test:browser`          | builds the examples, the cockpit written in Angular and the conformance folder, and runs the browser tests |
 
 ## Publishing
 
