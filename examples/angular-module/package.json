@@ -9,7 +9,8 @@
     "workflowModuleId": "angular-module"
   },
   "scripts": {
-    "build": "node ../write-bc-build.mjs . && ng build && node scripts/write-manifest.mjs"
+    "build": "node ../write-bc-build.mjs . && ng build && node scripts/write-manifest.mjs && npm run build:second",
+    "build:second": "node ../write-bc-build.mjs . second-angular-module bc-build-second.js && ng build --configuration second && node scripts/write-manifest.mjs dist-second bc-build-second.js"
   },
   "devDependencies": {
     "@angular/build": "22.2.6",

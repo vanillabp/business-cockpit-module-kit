@@ -26,6 +26,20 @@
             "outputHashing": "all",
             "namedChunks": true,
             "statsJson": true
+          },
+          "configurations": {
+            "second": {
+              "outputPath": {
+                "base": "dist-second",
+                "browser": ""
+              },
+              "fileReplacements": [
+                {
+                  "replace": "src/bc-build.js",
+                  "with": "src/bc-build-second.js"
+                }
+              ]
+            }
           }
         }
       }

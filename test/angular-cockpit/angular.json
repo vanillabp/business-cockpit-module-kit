@@ -1,0 +1,54 @@
+{
+  "$schema": "../../node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "analytics": false,
+    "packageManager": "npm"
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "angular-cockpit": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.json",
+            "index": "src/index.html",
+            "outputHashing": "all"
+          },
+          "configurations": {
+            "zone": {
+              "polyfills": [
+                "zone.js"
+              ],
+              "outputPath": {
+                "base": "dist/zone",
+                "browser": ""
+              },
+              "baseHref": "/zone/"
+            },
+            "zoneless": {
+              "polyfills": [],
+              "outputPath": {
+                "base": "dist/zoneless",
+                "browser": ""
+              },
+              "fileReplacements": [
+                {
+                  "replace": "src/zone/change-detection.ts",
+                  "with": "src/zoneless/change-detection.ts"
+                }
+              ],
+              "baseHref": "/zoneless/"
+            }
+          },
+          "defaultConfiguration": "zone"
+        }
+      }
+    }
+  }
+}

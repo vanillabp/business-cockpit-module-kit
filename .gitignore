@@ -4,3 +4,5 @@ test/browser/.build/
 *.log
 .angular/
 examples/*/src/bc-build.js
+examples/*/src/bc-build-*.js
+examples/*/dist-second/
