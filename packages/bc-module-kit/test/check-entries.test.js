@@ -138,6 +138,37 @@ describe('the parts of the check', () => {
     assert.deepEqual(importsOf(source).sort(), ['./a.js', './b.js', './c.js', './d.js', './e.js']);
   });
 
+  it('finds imports across lines and skips what only looks like an import', () => {
+    const source = [
+      'import {\n  a,\n  b as c,\n} from \'./a.js\';',
+      'import * as all from "./b.js"',
+      'export { d } from"./c.js"',
+      'export class X {}\nimport "./d.js"',
+      'reimport("./no.js"); export default "./no-default.js";',
+      'x.import "./no-member.js"; import from;',
+    ].join('\n');
+    assert.deepEqual(importsOf(source).sort(), ['./a.js', './b.js', './c.js', './d.js']);
+  });
+
+  it('reads long hostile input in linear time', () => {
+    // Before, these inputs made the regular expressions backtrack: 5000 tabs took many seconds.
+    const length = 100_000;
+    const hostile = [
+      () => importsOf(`import${'\t'.repeat(length)}`),
+      () => importsOf('import '.repeat(length)),
+      () => importsOf(`import{${'a,'.repeat(length)}`),
+      () => importsOf(`"${'import '.repeat(length)}`),
+      () => assert.throws(() => parseLimit(`9${' '.repeat(length)}x`)),
+      () => assert.throws(() => parseLimit(`${'9'.repeat(length)}x`)),
+    ];
+    for (const input of hostile) {
+      const started = performance.now();
+      input();
+      assert.ok(performance.now() - started < 1000, `took ${Math.round(performance.now() - started)} ms`);
+    }
+    assert.equal(parseLimit(' 32 kb '), 32768);
+  });
+
   it('knows the markers of React, Vue, Angular, zone.js and Lit', () => {
     assert.deepEqual(findFrameworkCode('a.__vue_app__=b'), ['vue']);
     assert.deepEqual(findFrameworkCode('/** @license Angular v20 */ Zone.__zone_symbol__'), ['angular', 'zone.js']);
