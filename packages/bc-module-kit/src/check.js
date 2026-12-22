@@ -46,7 +46,9 @@ export const FRAMEWORK_MARKERS = Object.freeze([
  */
 export function parseLimit(value) {
   if (typeof value === 'number') return value;
-  const match = /^\s*(\d+(?:\.\d+)?)\s*(b|kb|k|mb|m)?\s*$/i.exec(value);
+  // Trimming first leaves one place for blanks in the expression. With blanks allowed at the end
+  // as well, a long row of blanks could be split in many ways and the check took quadratic time.
+  const match = /^(\d+(?:\.\d+)?)\s*(b|kb|k|mb|m)?$/i.exec(value.trim());
   if (!match) throw new Error(`"${value}" is no size; write it like 32kb or 32768`);
   const factor = { b: 1, k: 1024, kb: 1024, m: 1024 * 1024, mb: 1024 * 1024 }[(match[2] ?? 'b').toLowerCase()];
   return Math.round(Number(match[1]) * factor);
@@ -66,8 +68,70 @@ export function findFrameworkCode(source) {
   return [...found];
 }
 
-const STATIC_IMPORT = /(?:^|[^.\w$])(?:import|export)\s*(?:[\w$*{}\s,]*?\s*from\s*)?["']([^"'\n]+)["']/g;
 const DYNAMIC_IMPORT = /(?:^|[^.\w$])import\s*\(\s*["']([^"'\n]+)["']\s*\)/g;
+
+/** A character which may stand between `import` or `export` and the string it imports. */
+const CLAUSE_CHARACTER = /[\w$*{}\s,]/;
+/** A character which, in front of `import` or `export`, makes the word part of a longer name. */
+const NAME_CHARACTER = /[.\w$]/;
+const QUOTE = /["']/g;
+
+/**
+ * Says whether `import` or `export` starts at `index` as a word of its own.
+ *
+ * @param {string} source
+ * @param {number} index
+ */
+function keywordAt(source, index) {
+  return (source.startsWith('import', index) || source.startsWith('export', index))
+    && (index === 0 || !NAME_CHARACTER.test(source[index - 1]));
+}
+
+/**
+ * Says whether the quote at `quote` opens the string of a static import or export. That is the
+ * case for `import "x"` and for `import ... from "x"`, where only names, braces, commas, stars
+ * and blanks stand between the two words.
+ *
+ * @param {string} source
+ * @param {number} quote
+ */
+function opensStaticImport(source, quote) {
+  let start = quote;
+  while (start > 0 && CLAUSE_CHARACTER.test(source[start - 1])) start -= 1;
+  let end = quote;
+  while (end > start && /\s/.test(source[end - 1])) end -= 1;
+  if (end - 6 >= start && keywordAt(source, end - 6)) return true;
+  if (end - 4 < start || !source.startsWith('from', end - 4)) return false;
+  for (let index = start; index + 6 <= end - 4; index += 1) {
+    if (keywordAt(source, index)) return true;
+  }
+  return false;
+}
+
+/**
+ * Lists the strings of the static imports and exports of a file.
+ *
+ * A regular expression which starts at every `import` and reads up to the string must read the
+ * same text again for every later `import`. With hostile input that takes quadratic time. This
+ * loop starts at the quotes instead and reads back. A quote is no character of the text between
+ * the two words, so every character is read a fixed number of times.
+ *
+ * @param {string} source
+ * @param {Set<string>} specifiers the set to add the strings to
+ */
+function addStaticImports(source, specifiers) {
+  QUOTE.lastIndex = 0;
+  let quote;
+  while ((quote = QUOTE.exec(source)) !== null) {
+    const open = quote.index;
+    let close = open + 1;
+    while (close < source.length && !'"\'\n'.includes(source[close])) close += 1;
+    if (close === open + 1 || close === source.length || source[close] === '\n') continue;
+    if (!opensStaticImport(source, open)) continue;
+    specifiers.add(source.slice(open + 1, close));
+    QUOTE.lastIndex = close + 1;
+  }
+}
 
 /**
  * Lists the specifiers a file imports, static and dynamic ones with a fixed string.
@@ -77,9 +141,8 @@ const DYNAMIC_IMPORT = /(?:^|[^.\w$])import\s*\(\s*["']([^"'\n]+)["']\s*\)/g;
  */
 export function importsOf(source) {
   const specifiers = new Set();
-  for (const pattern of [STATIC_IMPORT, DYNAMIC_IMPORT]) {
-    for (const match of source.matchAll(pattern)) specifiers.add(match[1]);
-  }
+  addStaticImports(source, specifiers);
+  for (const match of source.matchAll(DYNAMIC_IMPORT)) specifiers.add(match[1]);
   return [...specifiers];
 }
 

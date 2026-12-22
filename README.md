@@ -18,17 +18,26 @@ The contract is described in the skill
 of the `vanillabp/skills` repository, in `references/module-loading.md` and `references/types.md`. A module which passes its
 tests against this kit loads in every cockpit generated with that skill.
 
-**Contents:**
-
-1. [Who needs this kit](#who-needs-this-kit)
-1. [The minimum and what an organisation adds](#the-minimum-and-what-an-organisation-adds)
-1. [The kit](#the-kit)
-1. [Checking a module's build](#checking-a-modules-build)
-1. [An Angular module](#an-angular-module)
-1. [The host](#the-host)
-1. [Testing a generated cockpit](#testing-a-generated-cockpit)
-1. [Building and testing this repository](#building-and-testing-this-repository)
-1. [License](#license)
+1. [Who needs this kit](#who-needs-this-kit)<br>
+   Why the kit exists and who builds against it.
+2. [The minimum and what an organisation adds](#the-minimum-and-what-an-organisation-adds)<br>
+   What every cockpit keeps and what stays out of the kit.
+3. [The kit](#the-kit)<br>
+   The entries of a module and the functions the kit gives them.
+4. [Checking a module's build](#checking-a-modules-build)<br>
+   How `bc-check-entries` fails a build with a wrong data entry.
+5. [An Angular module](#an-angular-module)<br>
+   How the Angular example runs without zone.js.
+6. [The host](#the-host)<br>
+   The minimal host which loads a module the way a cockpit does.
+7. [Testing a generated cockpit](#testing-a-generated-cockpit)<br>
+   The conformance test a generated cockpit runs.
+8. [Building and testing this repository](#building-and-testing-this-repository)<br>
+   The commands and the tests of this repository.
+9. [Publishing](#publishing)<br>
+   How the two packages reach npmjs.com.
+10. [License](#license)<br>
+   Apache License 2.0.
 
 ## Who needs this kit
 
